@@ -2,8 +2,8 @@ import { z } from "zod";
 import { RegistroSchema, type Registro } from "./types";
 
 // gemini-2.5-flash ya no está en OpenRouter; 3.5-flash-lite acepta texto+imagen+audio y response_format, y es rápido/barato.
-const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-3.5-flash-lite";
-const BASE_URL = process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
+const MODEL = process.env.OPENROUTER_MODEL || "google/gemini-3.5-flash-lite";
+const BASE_URL = process.env.OPENROUTER_BASE_URL || "https://openrouter.ai/api/v1";
 
 type Parte =
   | { type: "text"; text: string }
