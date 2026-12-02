@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:push": "drizzle-kit push",
+    "seed": "tsx scripts/seed.ts",
+    "test": "tsx --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
