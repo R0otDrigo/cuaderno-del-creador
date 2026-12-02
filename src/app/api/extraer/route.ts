@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       const texto = form.get("texto");
       const audio = form.get("audio");
       const foto = form.get("foto");
-      if (typeof texto === "string" && texto.trim()) entrada.texto = texto.trim();
+      if (typeof texto === "string" && texto.trim()) entrada.texto = texto.trim().slice(0, 2000);
       if (audio instanceof File) entrada.audio = { base64: await base64(audio), format: "wav" };
       if (foto instanceof File)
         entrada.foto = { dataUrl: `data:${foto.type || "image/jpeg"};base64,${await base64(foto)}` };

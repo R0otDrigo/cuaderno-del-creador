@@ -10,18 +10,26 @@ export const ahora = (d = new Date()) =>
   d.toLocaleString("sv-SE", { timeZone: TZ }).slice(0, 16);
 export const hoy = () => ahora().slice(0, 10);
 
+// Para comparar nombres: sin mayúsculas, acentos ni espacios extra ("CAFE volcán " == "Café Volcán").
+const clave = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
 export const totalDe = (r: Registro) =>
   r.monto_total ?? r.items.reduce((s, i) => s + i.cantidad * (i.precio_unit ?? 0), 0);
 
 // Rellena precios faltantes con el último precio conocido. Devuelve lo que aún falta preguntar.
 export function completarPrecios(r: Registro, precios: Record<string, number>) {
   const items = r.items.map((i) =>
-    i.precio_unit != null ? i : { ...i, precio_unit: precios[i.nombre.toLowerCase()] ?? null },
+    i.precio_unit != null ? i : { ...i, precio_unit: precioDe(precios, i.nombre) },
   );
   const necesitaPrecio = r.tipo !== "pendiente" && r.monto_total == null;
   const faltan = necesitaPrecio ? items.filter((i) => i.precio_unit == null).map((i) => i.nombre) : [];
   return { registro: { ...r, items }, faltan };
 }
+
+const precioDe = (precios: Record<string, number>, nombre: string) => {
+  const k = nombre.trim().toLowerCase();
+  return Object.hasOwn(precios, k) ? precios[k] : null; // hasOwn: "constructor" no es un precio
+};
 
 export async function preciosConocidos() {
   const rows = await db.select().from(conceptos);
@@ -32,18 +40,18 @@ export async function guardarRegistro(r: Registro) {
   let marcaId: number | null = null;
   const nombre = r.marca?.trim();
   if (nombre) {
-    const [m] = await db
-      .select()
-      .from(marcas)
-      .where(sql`lower(${marcas.nombre}) = lower(${nombre})`);
+    // En JS y no con lower() de SQLite, que no baja mayúsculas acentuadas ("CAFÉ").
+    // shortcut: trae todas las marcas, bien para un creador con decenas; con miles, guardar una columna clave.
+    const m = (await db.select().from(marcas)).find((x) => clave(x.nombre) === clave(nombre));
     marcaId = m?.id ?? (await db.insert(marcas).values({ nombre }).returning())[0].id;
   }
-  if (r.tipo !== "pendiente") {
+  // Un cobro puede ser parcial: no es el precio del concepto.
+  if (r.tipo !== "pendiente" && r.tipo !== "cobrado") {
     for (const i of r.items) {
       if (i.precio_unit == null) continue;
       await db
         .insert(conceptos)
-        .values({ nombre: i.nombre.toLowerCase(), precio: i.precio_unit })
+        .values({ nombre: i.nombre.trim().toLowerCase(), precio: i.precio_unit })
         .onConflictDoUpdate({ target: conceptos.nombre, set: { precio: i.precio_unit } });
     }
   }
@@ -129,4 +137,4 @@ export async function resumenHoy(): Promise<ResumenHoy> {
 }
 
 export const usd = (n: number) =>
-  n.toLocaleString("es-MX", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  n.toLocaleString("es-MX", { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 });
