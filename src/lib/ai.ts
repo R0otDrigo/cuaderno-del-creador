@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { RegistroSchema, type Registro } from "./types";
 
-const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-2.5-flash";
+// gemini-2.5-flash ya no está en OpenRouter; 3.5-flash-lite acepta texto+imagen+audio y response_format, y es rápido/barato.
+const MODEL = process.env.OPENROUTER_MODEL ?? "google/gemini-3.5-flash-lite";
+const BASE_URL = process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1";
 
 type Parte =
   | { type: "text"; text: string }
@@ -14,7 +16,7 @@ export class ErrorAmable extends Error {}
 async function chat(messages: Mensaje[], json: boolean): Promise<string> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) throw new ErrorAmable("Falta configurar la clave de la IA en el servidor.");
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+  const res = await fetch(`${BASE_URL}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -32,10 +34,7 @@ async function chat(messages: Mensaje[], json: boolean): Promise<string> {
   return data.choices?.[0]?.message?.content ?? "";
 }
 
-const SalidaSchema = z.union([
-  RegistroSchema.extend({ transcripcion: z.string().nullish() }),
-  z.object({ duda: z.string() }),
-]);
+const SalidaSchema = RegistroSchema.extend({ transcripcion: z.string().nullish() });
 
 const sistema = (hoy: string, conceptos: string[]) => `Eres el asistente contable de un youtuber/streamer latino.
 Convierte lo que dice (texto, audio o foto de factura/captura) en UN registro JSON:
@@ -75,16 +74,16 @@ export async function extraer(entrada: Entrada, hoy: string, conceptos: string[]
   for (let intento = 0; intento < 2; intento++) {
     const crudo = await chat(messages, true);
     try {
-      const json = JSON.parse(crudo.replace(/^```(?:json)?\s*|\s*```$/g, ""));
-      const salida = SalidaSchema.parse(json);
-      if ("duda" in salida) throw new ErrorAmable(salida.duda);
-      const { transcripcion, ...registro } = salida;
-      return { registro: registro as Registro, transcripcion: transcripcion ?? undefined };
+      const json = JSON.parse(crudo.trim().replace(/^```(?:json)?\s*|\s*```$/g, ""));
+      if (typeof json?.duda === "string") throw new ErrorAmable(json.duda);
+      // Sin z.union: su error ("Invalid input") no le dice al modelo qué corregir.
+      const { transcripcion, ...registro } = SalidaSchema.parse(json);
+      return { registro: registro satisfies Registro, transcripcion: transcripcion ?? undefined };
     } catch (e) {
       if (e instanceof ErrorAmable) throw e;
       messages.push(
         { role: "assistant", content: crudo },
-        { role: "user", content: `Ese JSON no es válido: ${String(e).slice(0, 500)}. Devuelve solo el JSON corregido.` },
+        { role: "user", content: `Ese JSON no es válido: ${(e instanceof z.ZodError ? z.prettifyError(e) : String(e)).slice(0, 500)}. Devuelve solo el JSON corregido.` },
       );
     }
   }
