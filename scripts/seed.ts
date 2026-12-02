@@ -1,4 +1,4 @@
-// Borra todo y carga datos demo: 8 marcas ficticias, 25 conceptos, 1 semana de movimientos.
+// Borra todo y carga datos demo: 8 marcas ficticias, 23 conceptos con precio, 1 semana de movimientos.
 import { db, schema } from "../src/lib/db";
 import { ahora } from "../src/lib/queries";
 import type { Item, Tipo } from "../src/lib/types";
@@ -28,7 +28,7 @@ const CONCEPTOS: [string, number][] = [
 ];
 
 const p = Object.fromEntries(CONCEPTOS);
-const it = (nombre: string, cantidad = 1, precio = p[nombre]): Item => ({ nombre, cantidad, precio_unit: precio });
+const it = (nombre: string, cantidad = 1, precio: number | null = p[nombre]): Item => ({ nombre, cantidad, precio_unit: precio });
 
 // [días atrás, hora, tipo, marca, items, fecha_pago?, nota?]
 type Fila = [number, string, Tipo, string | null, Item[], string?, string?];
@@ -70,7 +70,9 @@ async function main() {
       (m) => [m.nombre, m.id],
     ),
   );
-  await db.insert(conceptos).values(CONCEPTOS.filter(([, precio]) => precio > 0).map(([nombre, precio]) => ({ nombre, precio })));
+  // donación y membresías no tienen precio fijo: no se guardan como concepto.
+  const conPrecio = CONCEPTOS.filter(([, precio]) => precio > 0);
+  await db.insert(conceptos).values(conPrecio.map(([nombre, precio]) => ({ nombre, precio })));
   await db.insert(movimientos).values(
     FILAS.map(([dias, hora, tipo, marca, items, fechaPago, nota]) => ({
       tipo,
@@ -82,7 +84,7 @@ async function main() {
       nota: nota ?? null,
     })),
   );
-  console.log(`Seed listo: ${MARCAS.length} marcas, ${CONCEPTOS.length} conceptos, ${FILAS.length} movimientos.`);
+  console.log(`Seed listo: ${MARCAS.length} marcas, ${conPrecio.length} conceptos, ${FILAS.length} movimientos.`);
 }
 
 main();
