@@ -60,7 +60,7 @@ Cuaderno del Creador, Deskathon 2026. Grabación de pantalla del celular con voz
 
 | Pantalla | Voz en off |
 |---|---|
-| Diagrama del README: entrada → `/api/extraer` → OpenRouter Gemini → validación Zod (1 reintento) → precios conocidos → tarjeta → `/api/movimientos` → Turso → /hoy y /marcas. | "Texto, audio o foto van a Gemini 2.5 Flash por OpenRouter, que regresa un registro estructurado. Lo validamos con Zod y, si sale mal, reintentamos una vez. Si falta un precio, usamos el último que anotaste. Tú confirmas, se guarda en Turso y los tableros se actualizan. Next.js en Vercel." |
+| Diagrama del README: entrada → `/api/extraer` → OpenRouter Gemini → validación Zod (1 reintento) → precios conocidos → tarjeta → `/api/movimientos` → Turso → /hoy y /marcas. | "Texto, audio o foto van a Gemini 3.5 Flash Lite por OpenRouter, que regresa un registro estructurado. Lo validamos con Zod y, si sale mal, reintentamos una vez. Si falta un precio, usamos el último que anotaste. Tú confirmas, se guarda en Turso y los tableros se actualizan. Next.js en Vercel." |
 
 ## 2:45 – 3:00 · Impacto y siguiente paso
 

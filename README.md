@@ -19,14 +19,14 @@ Los creadores cobran a marcas por menciones, integraciones y reviews, pero lleva
 
 ## Stack
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Drizzle ORM · SQLite local / Turso en producción · OpenRouter (`google/gemini-2.5-flash`) · Zod · Vercel
+Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · Drizzle ORM · SQLite local / Turso en producción · OpenRouter (`google/gemini-3.5-flash-lite`) · Zod · Vercel
 
 ## Cómo funciona
 
 ```mermaid
 flowchart LR
   A[Texto / audio / foto] --> B["/api/extraer"]
-  B --> C[OpenRouter<br/>Gemini 2.5 Flash]
+  B --> C[OpenRouter<br/>Gemini 3.5 Flash Lite]
   C --> D{Validación Zod}
   D -- falla --> C
   D -- ok --> E[Precios conocidos]
